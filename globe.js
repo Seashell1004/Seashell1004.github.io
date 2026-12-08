@@ -22,7 +22,7 @@ function arrivalRotation(){
 function project(lo,la){const a=(lo-lon)*rad,b=la*rad,t=lat*rad,x=Math.cos(b)*Math.sin(a),y=Math.sin(b)*Math.cos(t)-Math.cos(b)*Math.cos(a)*Math.sin(t),z=Math.sin(b)*Math.sin(t)+Math.cos(b)*Math.cos(a)*Math.cos(t);return {x:cx+x*R,y:cy-y*R,z}}
 function inside(x,y,r){let hit=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])hit=!hit}return hit}
 let seed=771;function random(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
-async function load(){try{const response=await fetch('world.json');if(!response.ok)throw Error('数据尚未载入');const world=await response.json();points=[];seed=771;for(const f of world.features){if(f.properties.NAME==='Antarctica')continue;const polys=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;let area=0;for(const p of polys){const ring=p[0];for(let i=0;i<ring.length-1;i++){let dl=(ring[i+1][0]-ring[i][0])*rad;if(Math.abs(dl)>Math.PI)dl-=Math.sign(dl)*2*Math.PI;area+=dl*(2+Math.sin(ring[i][1]*rad)+Math.sin(ring[i+1][1]*rad))}}area=Math.abs(area)*6371*6371/2;const density=(f.properties.POP_EST||0)/Math.max(area,1);const chance=clamp(.12+Math.log1p(density)/7,.12,1);for(const p of polys){const ring=p[0],xs=ring.map(v=>v[0]),ys=ring.map(v=>v[1]);for(let y=Math.min(...ys);y<Math.max(...ys);y+=.135){const step=.135/Math.max(.22,Math.cos(y*rad));for(let x=Math.min(...xs);x<Math.max(...xs);x+=step){if(random()>chance)continue;const lo=x+random()*step,la=y+random()*.135;if(inside(lo,la,ring)&&!p.slice(1).some(h=>inside(lo,la,h)))points.push([lo,la,random()])}}}}ready=true;start=performance.now()-(reduced?5000:0);status.textContent='拖动探索地图';requestAnimationFrame(draw)}catch(e){status.textContent='地图数据未加载，请刷新重试';document.querySelector('#retry').hidden=false}}
+async function load(){try{const response=await fetch('world.json');if(!response.ok)throw Error('数据尚未载入');const world=await response.json();points=[];seed=771;for(const f of world.features){if(f.properties.NAME==='Antarctica')continue;const polys=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;let area=0;for(const p of polys){const ring=p[0];for(let i=0;i<ring.length-1;i++){let dl=(ring[i+1][0]-ring[i][0])*rad;if(Math.abs(dl)>Math.PI)dl-=Math.sign(dl)*2*Math.PI;area+=dl*(2+Math.sin(ring[i][1]*rad)+Math.sin(ring[i+1][1]*rad))}}area=Math.abs(area)*6371*6371/2;const density=(f.properties.POP_EST||0)/Math.max(area,1);const chance=clamp(.12+Math.log1p(density)/7,.12,1);for(const p of polys){const ring=p[0],xs=ring.map(v=>v[0]),ys=ring.map(v=>v[1]);for(let y=Math.min(...ys);y<Math.max(...ys);y+=.135){const step=.135/Math.max(.22,Math.cos(y*rad));for(let x=Math.min(...xs);x<Math.max(...xs);x+=step){if(random()>chance)continue;const lo=x+random()*step,la=y+random()*.135;if(inside(lo,la,ring)&&!p.slice(1).some(h=>inside(lo,la,h)))points.push([lo,la,random()])}}}}ready=true;start=performance.now()-(reduced?5000:0);status.textContent='拖动探索地图';scheduleGlobeFrame()}catch(e){status.textContent='地图数据未加载，请刷新重试';document.querySelector('#retry').hidden=false}}
 function hash(value){const n=Math.sin(value*127.1+311.7)*43758.5453;return n-Math.floor(n)}
 function twinkleOpacity(point,now){
  if(!settings.twinkle||reduced)return 1;
@@ -44,9 +44,34 @@ let introductionOpen=true;
 const coordinateButton=document.querySelector('.coordinate-toggle');
 function toggleIntroduction(open=!introductionOpen){introductionOpen=open;coordinateButton.setAttribute('aria-expanded',String(open))}
 document.querySelector('.window-close').onclick=()=>{toggleIntroduction(false);coordinateButton.focus()};coordinateButton.onclick=()=>toggleIntroduction();
-document.querySelector('nav a:last-child').addEventListener('click',()=>{toggleIntroduction(true);replay()});
+document.querySelector('header nav').addEventListener('click', () => closeSettings());
 let targetLon=lon,targetLat=lat,velocityLon=0,velocityLat=0,lastFrame=0,lastPointerTime=0;
-function draw(now){const dt=Math.min((now-(lastFrame||now))/1000,.05);lastFrame=now;if(active){if(!drag){targetLon+=velocityLon*dt;targetLat=clamp(targetLat+velocityLat*dt,-80,80);const decay=Math.exp(-6*dt);velocityLon*=decay;velocityLat*=decay;if(Math.abs(targetLat)>=80)velocityLat=0}const follow=reduced?1:1-Math.exp(-18*dt);lon+=(targetLon-lon)*follow;lat+=(targetLat-lat)*follow}ctx.clearRect(0,-paintOffset,W,H+paintOffset);let t=(now-start)/1000;if(!active){const u=ease(t/2.4);const arrival=arrivalRotation();lon=30+(arrival.lon-30)*u;lat=5+(arrival.lat-5)*u}const lift=reduced?1:ease((t-2.3)/1.2),reveal=reduced?1:ease((t-3.5)/.8);if(settings.outline){ctx.strokeStyle=themeOutline;ctx.lineWidth=.7;ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.stroke()}const target=project(selected.lon,selected.lat);for(const p of points){if(p[2]>settings.density/23.25)continue;const q=project(p[0],p[1]);if(q.z<0)continue;let dl=(p[0]-selected.lon+540)%360-180;const distance=Math.hypot(dl*Math.cos(selected.lat*rad),p[1]-selected.lat);const height=mountain(distance)*R*settings.height*lift;q.y-=height;if(q.x<0||q.x>W||q.y < -paintOffset||q.y>H)continue;const shimmer=twinkleOpacity(p,now);ctx.fillStyle=`rgba(${themeInk},${(.22+.65*q.z)*shimmer})`;ctx.beginPath();ctx.arc(q.x,q.y,.65+q.z*.55,0,7);ctx.fill()}const py=target.y-R*settings.height*lift;const visible=target.z>0&&target.x>0&&target.x<W&&py>0&&py<H;if(visible){ctx.strokeStyle=themeLine;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(target.x,target.y);ctx.lineTo(target.x,py);ctx.stroke();ctx.fillStyle=themeLine;ctx.beginPath();ctx.arc(target.x,py,4.2,0,7);ctx.fill();ctx.beginPath();ctx.arc(target.x,py,9,0,7);ctx.stroke()}coordinateButton.hidden=!visible||reveal<.95;coordinateButton.style.left=target.x+'px';coordinateButton.style.top=py+'px';const showIntro=visible&&introductionOpen;panel.setAttribute('aria-hidden',String(!showIntro));panel.style.opacity=showIntro?reveal:0;panel.style.pointerEvents=showIntro&&reveal>.95?'auto':'none';panel.inert=!showIntro||reveal<.95;const box=panel.getBoundingClientRect(),bounds=document.querySelector('.scene').getBoundingClientRect(),ex=box.left-bounds.left,ey=box.top-bounds.top+box.height*.55;link.setAttribute('viewBox',`0 0 ${W} ${H}`);link.innerHTML=showIntro?`<path d="M ${target.x} ${py} L ${target.x+35} ${py-28} L ${ex-24} ${ey} L ${ex} ${ey}" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:${1-reveal}"/>`:'';requestAnimationFrame(draw)}
+let globeVisible = true;
+let globeFrame = 0;
+
+function scheduleGlobeFrame() {
+  if (ready && globeVisible && !document.hidden && !globeFrame) {
+    globeFrame = requestAnimationFrame(draw);
+  }
+}
+
+function syncGlobePlayback() {
+  if (globeVisible && !document.hidden) {
+    scheduleGlobeFrame();
+  } else {
+    cancelAnimationFrame(globeFrame);
+    globeFrame = 0;
+    lastFrame = 0;
+  }
+}
+
+new IntersectionObserver(([entry]) => {
+  globeVisible = entry.isIntersecting;
+  syncGlobePlayback();
+}).observe(canvas);
+document.addEventListener('visibilitychange', syncGlobePlayback);
+
+function draw(now){globeFrame=0;const dt=Math.min((now-(lastFrame||now))/1000,.05);lastFrame=now;if(active){if(!drag){targetLon+=velocityLon*dt;targetLat=clamp(targetLat+velocityLat*dt,-80,80);const decay=Math.exp(-6*dt);velocityLon*=decay;velocityLat*=decay;if(Math.abs(targetLat)>=80)velocityLat=0}const follow=reduced?1:1-Math.exp(-18*dt);lon+=(targetLon-lon)*follow;lat+=(targetLat-lat)*follow}ctx.clearRect(0,-paintOffset,W,H+paintOffset);let t=(now-start)/1000;if(!active){const u=ease(t/2.4);const arrival=arrivalRotation();lon=30+(arrival.lon-30)*u;lat=5+(arrival.lat-5)*u}const lift=reduced?1:ease((t-2.3)/1.2),reveal=reduced?1:ease((t-3.5)/.8);if(settings.outline){ctx.strokeStyle=themeOutline;ctx.lineWidth=.7;ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.stroke()}const target=project(selected.lon,selected.lat);for(const p of points){if(p[2]>settings.density/23.25)continue;const q=project(p[0],p[1]);if(q.z<0)continue;let dl=(p[0]-selected.lon+540)%360-180;const distance=Math.hypot(dl*Math.cos(selected.lat*rad),p[1]-selected.lat);const height=mountain(distance)*R*settings.height*lift;q.y-=height;if(q.x<0||q.x>W||q.y < -paintOffset||q.y>H)continue;const shimmer=twinkleOpacity(p,now);ctx.fillStyle=`rgba(${themeInk},${(.22+.65*q.z)*shimmer})`;ctx.beginPath();ctx.arc(q.x,q.y,.65+q.z*.55,0,7);ctx.fill()}const py=target.y-R*settings.height*lift;const visible=target.z>0&&target.x>0&&target.x<W&&py>0&&py<H;if(visible){ctx.strokeStyle=themeLine;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(target.x,target.y);ctx.lineTo(target.x,py);ctx.stroke();ctx.fillStyle=themeLine;ctx.beginPath();ctx.arc(target.x,py,4.2,0,7);ctx.fill();ctx.beginPath();ctx.arc(target.x,py,9,0,7);ctx.stroke()}coordinateButton.hidden=!visible||reveal<.95;coordinateButton.style.left=target.x+'px';coordinateButton.style.top=py+'px';const showIntro=visible&&introductionOpen;panel.setAttribute('aria-hidden',String(!showIntro));panel.style.opacity=showIntro?reveal:0;panel.style.pointerEvents=showIntro&&reveal>.95?'auto':'none';panel.inert=!showIntro||reveal<.95;const box=panel.getBoundingClientRect(),bounds=document.querySelector('.scene').getBoundingClientRect(),ex=box.left-bounds.left,ey=box.top-bounds.top+box.height*.55;link.setAttribute('viewBox',`0 0 ${W} ${H}`);link.innerHTML=showIntro?`<path d="M ${target.x} ${py} L ${target.x+35} ${py-28} L ${ex-24} ${ey} L ${ex} ${ey}" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:${1-reveal}"/>`:'';scheduleGlobeFrame()}
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==2)return;e.preventDefault();active=true;targetLon=lon;targetLat=lat;velocityLon=velocityLat=0;lastPointerTime=performance.now();drag={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,lon,lat};canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(!drag)return;const now=performance.now(),dt=Math.max(.008,(now-lastPointerTime)/1000);const dx=e.clientX-drag.x,dy=e.clientY-drag.y;targetLon=drag.lon-dx*.14;targetLat=clamp(drag.lat+dy*.12,-80,80);velocityLon=clamp(velocityLon*.4-(e.clientX-drag.lastX)*.14/dt*.6,-180,180);velocityLat=clamp(velocityLat*.4+(e.clientY-drag.lastY)*.12/dt*.6,-120,120);drag.lastX=e.clientX;drag.lastY=e.clientY;lastPointerTime=now});
@@ -63,10 +88,12 @@ document.querySelector('#reset-visual').onclick=()=>{settings={...defaults};layo
 const categoryNames={animation:'动画',game:'游戏',heritage:'数字遗产',prototype:'Prototypes'};
 document.querySelectorAll('[data-category]').forEach(button=>button.addEventListener('click',()=>{
  const category=button.dataset.category;
+ if (category !== 'animation') stopEmoji(false);
  document.querySelectorAll('[data-category]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
  document.querySelector('#animation-work').hidden=category!=='animation';
  document.querySelector('#prototype-work').hidden=category!=='prototype';
  document.querySelector('#lumen-work').hidden=category!=='prototype';
+ document.querySelector('#morph-work').hidden=category!=='prototype';
  document.querySelector('#category-empty').hidden=category==='animation'||category==='prototype';
  document.querySelector('#category-message').textContent=categoryNames[category]+'作品待加入。';
 }));
@@ -191,7 +218,27 @@ for(const key of ['size','width','opacity','glow','hLength','vLength','hWidth','
 
 document.querySelectorAll('[data-theme-choice]').forEach(button=>button.onclick=()=>{setTheme(button.dataset.themeChoice);document.querySelector('#theme-menu').open=false;document.querySelector('#theme-menu summary').focus()});
 
-document.querySelector('#play-emoji').onclick=()=>{document.querySelector('#play-emoji').hidden=true;document.querySelector('#emoji-player').hidden=false;const iframe=document.querySelector('#emoji-player iframe');iframe.src=iframe.src.replace('autoplay=0','autoplay=1')};
+const emojiPoster = document.querySelector('#play-emoji');
+const emojiPlayer = document.querySelector('#emoji-player');
+const emojiVideo = emojiPlayer.querySelector('iframe');
+const closeEmoji = document.querySelector('#close-emoji');
+
+function stopEmoji(restoreFocus) {
+  if (emojiPlayer.hidden) return;
+  emojiVideo.removeAttribute('src');
+  emojiPlayer.hidden = true;
+  emojiPoster.hidden = false;
+  if (restoreFocus) emojiPoster.focus();
+}
+
+emojiPoster.onclick = () => {
+  emojiPoster.hidden = true;
+  emojiPlayer.hidden = false;
+  emojiVideo.src = emojiVideo.dataset.src;
+  closeEmoji.focus({preventScroll: true});
+};
+closeEmoji.onclick = () => stopEmoji(true);
+
 
 const coverFilterDefaults={brightness:100,contrast:100,saturation:100,grayscale:0,blur:0,themeStrength:100};
 let coverFilters={...coverFilterDefaults};try{const saved=JSON.parse(localStorage.getItem('honda-cover-filters')||'{}');for(const key of Object.keys(coverFilterDefaults))if(Number.isFinite(saved[key]))coverFilters[key]=saved[key]}catch{}
@@ -204,6 +251,23 @@ document.querySelectorAll('.cover-theme-enabled').forEach(e=>e.onchange=()=>{cov
 for(const card of document.querySelectorAll('.project-art')){const image=card.querySelector('img');if(!image)continue;const themeImage=image.cloneNode();themeImage.className='cover-theme-image';themeImage.alt='';themeImage.setAttribute('aria-hidden','true');image.after(themeImage)}
 document.querySelectorAll('.cover-filter-reset').forEach(e=>e.addEventListener('click',()=>{coverThemeEnabled=true;applyCoverTheme()}));applyCoverTheme();
 
-document.querySelector('#close-emoji').onclick=()=>{const player=document.querySelector('#emoji-player');const iframe=player.querySelector('iframe');iframe.src=iframe.src.replace('autoplay=1','autoplay=0');player.hidden=true;document.querySelector('#play-emoji').hidden=false;document.querySelector('#play-emoji').focus()};
 
 const logoImage=document.querySelector('#brand-logo');logoImage.addEventListener('error',()=>{if(logoSettings.src!==logoDefaults.src){logoSettings={...logoDefaults};applyLogo();persistLogo()}});
+
+function returnToPrototypes() {
+  if (location.hash !== '#prototypes') return;
+  document.querySelector('[data-category="prototype"]').click();
+  document.getElementById('work').scrollIntoView();
+}
+window.addEventListener('hashchange', returnToPrototypes);
+returnToPrototypes();
+
+const seriesButtons = document.querySelectorAll('[data-show]');
+for (const button of seriesButtons) {
+  button.addEventListener('click', () => {
+    for (const option of seriesButtons) option.setAttribute('aria-pressed', String(option === button));
+    for (const entry of document.querySelectorAll('[data-series]')) {
+      entry.hidden = button.dataset.show !== 'all' && entry.dataset.series !== button.dataset.show;
+    }
+  });
+}

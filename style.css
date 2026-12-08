@@ -110,3 +110,19 @@ input[type=range]{-webkit-appearance:none;appearance:none;background:transparent
 html[data-theme=crt] #gallery .project-art:hover,html[data-theme=crt] #gallery .project-art:focus-visible{animation:none;outline:0;box-shadow:none;background:#07150a}html[data-theme=crt] #gallery .project-art:focus-visible::before{border-color:var(--ink);box-shadow:0 0 8px #82ff8b44}@media(hover:hover){html[data-theme=crt] #gallery .project-art:hover::before{animation:gallery-crt-focus 2.6s ease-in-out infinite;border-color:var(--ink)}}.gallery-back{display:block;margin:0 0 12px;padding:8px 0;border:0;border-bottom:1px solid var(--rule);background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
 @media(max-width:700px){#gallery>article{margin-bottom:42px}#gallery .work-info{padding-top:18px;gap:16px;flex-wrap:wrap}#gallery .project-art .cover-action{font-size:11px}#gallery .work-info>a{font-size:12px}}
 @media(prefers-reduced-motion:reduce){#gallery .project-art::before{animation:none!important;transition:none}}
+header nav{display:flex;gap:clamp(10px,2vw,32px)}
+.archive{margin:0 7vw;padding:6vw 0;border-top:1px solid currentColor;scroll-margin-top:140px}
+.archive h2{font:500 clamp(42px,7vw,106px)/1.1 sans-serif;letter-spacing:-.055em;margin:0 0 32px}
+.archive p{max-width:52ch;line-height:1.8}
+.series{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+.series button{background:none;color:inherit;border:none;padding:8px 0;cursor:pointer}
+.series [aria-pressed=true]{box-shadow:0 2px currentColor}
+.archive [data-series]:not([hidden]){display:grid;grid-template-columns:30% 1fr;align-items:center;gap:5%;padding:24px 0;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);color:inherit;text-decoration:none}
+.archive [hidden]{display:none!important}
+.archive img,.orbit{width:100%;aspect-ratio:16/9;object-fit:cover}
+.orbit{display:grid;place-items:center;background:#101010;color:white;font-size:8vw}
+.archive small{font:12px monospace;letter-spacing:.05em}
+.archive h3{font-size:clamp(20px,2.4vw,40px);margin:14px 0;font-weight:500}
+.archive a:hover h3{text-decoration:underline;text-underline-offset:.2em}
+[data-theme=crt] .archive img{filter:grayscale(1) sepia(1) saturate(1.65) hue-rotate(65deg)}
+@media(max-width:950px){header{flex-wrap:wrap;height:auto!important}header nav{display:flex!important;order:10;width:100%;justify-content:space-between;padding:6px 0}header .brand-name{font-size:clamp(21px,5vw,42px)!important}.archive [data-series]:not([hidden]){grid-template-columns:1fr;gap:18px}.archive{padding:48px 0}}
