@@ -496,9 +496,7 @@ detail.addEventListener('click', event => {
 const portrait = document.querySelector('.portrait-slot img');
 const portraitKey = 'honda-intro-portrait';
 function showPortrait(url) {
-  portrait.hidden = !url;
-  if (url) portrait.src = url;
-  else portrait.removeAttribute('src');
+  portrait.src = url || 'adam-print.png';
 }
 try { showPortrait(localStorage.getItem(portraitKey)); } catch {}
 function portraitMessage(message) {
