@@ -67,7 +67,7 @@ if (workSection) {
     const threshold = siteHeader.offsetHeight + 48;
     const atEnd = navScroll.scrollHeight - navScroll.scrollTop <= navScroll.clientHeight + 3;
     const next = atEnd || aboutSection.getBoundingClientRect().top <= threshold ? '#about'
-      : workSection.getBoundingClientRect().top <= threshold ? '#work' : '#';
+      : !workSection.hidden && workSection.getBoundingClientRect().top <= threshold ? '#work' : '#';
     if (next === currentSection) return;
     currentSection = next;
     for (const link of navLinks) {

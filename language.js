@@ -78,6 +78,18 @@ const dictionaries = {
     "上传的 Logo 保存在当前浏览器。": "Your logo is saved in this browser.",
     "文本设置": "Text",
     "视觉参数": "Visuals",
+    "滚动过渡": "Scroll transition",
+    "滚动吸附": "Scroll snapping",
+    "地球跟随延迟（ms）": "Globe lag (ms)",
+    "标题阴影": "Title shading",
+    "初始缩放": "Opening zoom",
+    "结束缩放": "Final zoom",
+    "滚动距离（倍）": "Scroll length (×)",
+    "过渡曲线": "Easing",
+    "缓入缓出": "Ease in and out",
+    "线性": "Linear",
+    "先快后慢": "Ease out",
+    "先慢后快": "Ease in",
     "地图视觉": "Globe",
     "点密度": "Point density",
     "点阵闪烁": "Twinkle",
@@ -102,6 +114,7 @@ const dictionaries = {
     "定位横向": "Target X",
     "定位纵向": "Target Y",
     "显示球形轮廓": "Show outline",
+    "显示经纬线": "Show latitude and longitude lines",
     "恢复默认视角": "Reset view",
     "作品": "Works",
     "返回首页": "Back home",
@@ -116,8 +129,7 @@ const dictionaries = {
     "下载提案 ↓": "Download proposal ↓",
     "动画 MV": "Animated music video",
     "播放影片 ▷": "Play film ▷",
-    "收起影片": "Close player",
-    "观看完整作品 ↗": "Watch on Bilibili ↗",
+    "在哔哩哔哩观看 ↗": "Watch on Bilibili ↗",
     "播放短片 ↗": "Play short ↗",
     "43 秒运动测试。": "A 43-second motion study.",
     "8 秒影像练习。": "An eight-second film exercise.",
@@ -152,11 +164,11 @@ const dictionaries = {
     "字号（px）": "Size (px)",
     "字体": "Font",
     "恢复这处文字": "Reset this text",
-    "修改实时生效，并保存在当前浏览器。视频内文字由 Bilibili 提供。": "Changes are saved in this browser. Bilibili provides the video text.",
+    "修改实时生效，并保存在当前浏览器。": "Changes take effect immediately and are saved in this browser.",
     "品牌名称": "Brand",
     "首页主标题": "Headline",
     "介绍名称": "Name",
-    "个人介绍": "Biography",
+    "职业身份": "Professional roles",
     "地点名称": "City",
     "坐标文字": "Coordinates",
     "进入作品链接": "Works link",
@@ -224,6 +236,11 @@ const dictionaries = {
     "关闭项目提案": "Close proposal",
     "网站主题": "Theme",
     "个人照片位置": "Portrait",
+    "切换人像动作": "Switch portrait pose",
+    "张开双臂": "Welcome",
+    "低头": "Looking down",
+    "双手抱胸": "Arms crossed",
+    "自定义照片": "Custom portrait",
     "展开或收起个人介绍": "Toggle profile",
     "收起个人介绍": "Close profile",
     "筛选创作记录": "Filter studio entries",
@@ -269,7 +286,7 @@ const dictionaries = {
     "Piggies at War": "小猪战争",
     "分类：Prototypes": "分类：原型"
   },
-  "casual": {}
+  "casual": {"叙事设计师": "Narrative Designer"}
 };
 Object.assign(dictionaries.en, {
   "项目回顾": "Project retrospective",
@@ -294,7 +311,35 @@ Object.assign(dictionaries.en, {
   "目前还停留在规则和美术方向的设计阶段。我想先用纸面原型模拟两个回合，观察不同组装方案会不会让玩家做出不同选择。": "The project is at the rules and art direction stage. I’d test two turns on paper to see whether changing the vehicle build changes the decisions players make."
 });
 dictionaries.zh["Working Logs"] = "创作日志";
-const picker = document.querySelector('#language');
+Object.assign(dictionaries.en, {
+  "铸完一口钟，下一步往哪走？": "After casting the bell, where do you go?",
+  "观众走进虚拟工坊，怎么知道该往哪走、下一步做什么？我在设计地图时，也得想清楚，怎样让铸钟的故事延续到观众亲手敲响实体钟的那一刻。": "How do visitors find their way through the virtual workshop and know what to do next? While designing the map, I also had to consider how to carry the story of casting a bell into the moment visitors strike the physical replica.",
+  "第八帧，打破圆形": "Frame eight, breaking the circle",
+  "对比两版画面 ↗": "Compare both frames ↗",
+  "动画师": "Animator",
+  "交互设计师": "Interaction Designer",
+  "叙事设计师": "Narrative Designer",
+  "看《青铜回响》": "View Echoes in Bronze",
+  "探索地球": "Explore globe",
+  "关于我 ↗": "About me ↗",
+  "精选作品": "Selected works",
+  "全部作品 ↓": "All works ↓",
+  "全部作品": "All works",
+  "佛山祖庙 · 交互叙事": "Foshan · Interactive storytelling",
+  "动画短片 · 导演": "Short film · Director",
+  "四人团队 · 叙事、粤语台词、交互和界面设计": "Team of four · Narrative, Cantonese dialogue, interaction and UI design",
+  "复制链接": "Copy link",
+  "已复制": "Link copied",
+  "工作室手记 ↗": "Studio notes ↗",
+  "从项目背后的一道问题读起": "The questions behind my work",
+  "从第 19 秒看起": "Watch from 0:19",
+  "对比第八帧": "Compare frame eight",
+  "第一版 · 切到第二版": "V1 · Show V2",
+  "第二版 · 切到第一版": "V2 · Show V1"
+});
+const languageMenu = document.querySelector('#language-menu');
+const picker = languageMenu.querySelector('summary');
+const languages = languageMenu.querySelectorAll('[data-language-choice]');
 const original = new WeakMap();
 const key = 'honda-language';
 let mode = navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en';
@@ -321,37 +366,77 @@ function localize(node) {
     if (node.data !== output) node.data = output;
     return;
   }
-  if (node.nodeType !== Node.ELEMENT_NODE || node.matches('script,style,svg,textarea,#language,output,[translate=no]')) return;
+  if (node.nodeType !== Node.ELEMENT_NODE || node.matches('script,style,svg,textarea,output,[translate=no]')) return;
   if (node.hasAttribute('aria-label')) {
     const source = original.get(node) ?? node.getAttribute('aria-label');
     original.set(node,source);
     node.setAttribute('aria-label',translate(source));
+    if (node.matches('.portrait-slot')) node.title=translate(source);
   }
   for (const child of node.childNodes) localize(child);
 }
 function applyLanguage() {
-  picker.value = mode;
+  const label = {zh:'中文',en:'EN',casual:'Casual'}[mode];
+  picker.textContent = label;
+  picker.setAttribute('aria-label', (mode === 'en' ? 'Language, ' : '语言，') + label);
+  for (const choice of languages) {
+    choice.setAttribute('aria-pressed', String(choice.dataset.languageChoice === mode));
+  }
   document.documentElement.lang = mode === 'en' ? 'en' : 'zh-CN';
   document.documentElement.dataset.language = mode;
   localize(document.body);
   localize(document.querySelector('title'));
   document.querySelectorAll('.text-target').forEach(target => target.onchange?.());
 }
-picker.onchange = () => {
-  mode = picker.value;
-  try { localStorage.setItem(key,mode); } catch {}
-  applyLanguage();
-};
+for (const choice of languages) {
+  choice.addEventListener('click', () => {
+    mode = choice.dataset.languageChoice;
+    try { localStorage.setItem(key,mode); } catch {}
+    applyLanguage();
+    languageMenu.open = false;
+    picker.focus({preventScroll:true});
+  });
+}
+
+// Both navigation popovers use the same disclosure and keyboard behavior.
+for (const menu of document.querySelectorAll('.nav-tools details')) {
+  const summary = menu.querySelector('summary');
+  const choices = [...menu.querySelectorAll('button')];
+  menu.addEventListener('focusout', event => {
+    if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
+  });
+  menu.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.open) {
+      event.preventDefault();
+      event.stopPropagation();
+      menu.open = false;
+      summary.focus({preventScroll:true});
+      return;
+    }
+    const step = {ArrowDown:1,ArrowUp:-1}[event.key];
+    if (!step) return;
+    event.preventDefault();
+    menu.open = true;
+    const index = choices.indexOf(event.target);
+    const next = index < 0 ? (step > 0 ? 0 : choices.length - 1)
+      : (index + step + choices.length) % choices.length;
+    choices[next].focus({preventScroll:true});
+  });
+}
 applyLanguage();
 new MutationObserver(records => {
   for (const record of records) {
-    if (record.target.closest?.('svg,output,#language,textarea')) continue;
+    if (record.target.closest?.('svg,output,#language-menu,textarea')) continue;
     for (const node of record.addedNodes) localize(node);
   }
 }).observe(document.body,{childList:true,subtree:true});
 window.addEventListener('pageshow', event => {
   if (!event.persisted) return;
-  try { mode = localStorage.getItem(key) || mode; } catch {}
+  languageMenu.open = false;
+  try {
+    const saved = localStorage.getItem(key);
+    if (Object.hasOwn(dictionaries, saved)) mode = saved;
+  } catch {}
   applyLanguage();
 });
 })();
